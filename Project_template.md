@@ -1,60 +1,32 @@
 # Задание 1
 
+### Диаграмма контейнеров C4
 ![C4_Container](diagrams/img/c4_container.png)
-
 Исходный файл [ссылка](diagrams/src/c4_container.puml)
+
 
 # Задание 2
 
-### 1. Proxy
-Команда КиноБездны уже выделила сервис метаданных о фильмах movies и вам необходимо реализовать бесшовный переход с применением паттерна Strangler Fig в части реализации прокси-сервиса (API Gateway), с помощью которого можно будет постепенно переключать траффик, используя фиче-флаг.
+### Postman tests
+![Postman tests](screenshots/postman-tests.png)
+Исходный файл [ссылка](screenshots/postman-tests.png)
 
+### Kafka topics - All
+![Kafka topics - All](screenshots/kafka-topics-01_all.png)
+Исходный файл [ссылка](screenshots/kafka-topics-01_all.png)
 
-Реализуйте сервис на любом языке программирования в ./src/microservices/proxy.
-Конфигурация для запуска сервиса через docker-compose уже добавлена
-```yaml
-  proxy-service:
-    build:
-      context: ./src/microservices/proxy
-      dockerfile: Dockerfile
-    container_name: cinemaabyss-proxy-service
-    depends_on:
-      - monolith
-      - movies-service
-      - events-service
-    ports:
-      - "8000:8000"
-    environment:
-      PORT: 8000
-      MONOLITH_URL: http://monolith:8080
-      #монолит
-      MOVIES_SERVICE_URL: http://movies-service:8081 #сервис movies
-      EVENTS_SERVICE_URL: http://events-service:8082 
-      GRADUAL_MIGRATION: "true" # вкл/выкл простого фиче-флага
-      MOVIES_MIGRATION_PERCENT: "50" # процент миграции
-    networks:
-      - cinemaabyss-network
-```
+### Kafka topics - Movies
+![Kafka topics - Movies](screenshots/kafka-topics-02_movies.png)
+Исходный файл [ссылка](screenshots/kafka-topics-02_movies.png)
 
-- После реализации запустите postman тесты - они все должны быть зеленые (кроме events).
-- Отправьте запросы к API Gateway:
-   ```bash
-   curl http://localhost:8000/api/movies
-   ```
-- Протестируйте постепенный переход, изменив переменную окружения MOVIES_MIGRATION_PERCENT в файле docker-compose.yml.
+### Kafka topics - Payments
+![Kafka topics - Payments](screenshots/kafka-topics-03_payments.png)
+Исходный файл [ссылка](screenshots/kafka-topics-03_payments.png)
 
+### Kafka topics - Users
+![Kafka topics - Users](screenshots/kafka-topics-04_users.png)
+Исходный файл [ссылка](screenshots/kafka-topics-04_users.png)
 
-### 2. Kafka
- Вам как архитектуру нужно также проверить гипотезу насколько просто реализовать применение Kafka в данной архитектуре.
-
-Для этого нужно сделать MVP сервис events, который будет при вызове API создавать и сам же читать сообщения в топике Kafka.
-
-    - Разработайте сервис на любом языке программирования с consumer'ами и producer'ами.
-    - Реализуйте простой API, при вызове которого будут создаваться события User/Payment/Movie и обрабатываться внутри сервиса с записью в лог
-    - Добавьте в docker-compose новый сервис, kafka там уже есть
-
-Необходимые тесты для проверки этого API вызываются при запуске npm run test:local из папки tests/postman 
-Приложите скриншот тестов и скриншот состояния топиков Kafka из UI http://localhost:8090 
 
 # Задание 3
 

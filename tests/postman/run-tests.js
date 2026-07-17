@@ -1,11 +1,10 @@
 const newman = require('newman');
 const fs = require('fs');
 const path = require('path');
-const yargs = require('yargs/yargs');
-const { hideBin } = require('yargs/helpers');
+const yargs = require('yargs');
 
 // Parse command line arguments
-const argv = yargs(hideBin(process.argv))
+const argv = yargs
   .option('environment', {
     alias: 'e',
     description: 'Environment to run tests against',
