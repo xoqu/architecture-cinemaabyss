@@ -1,0 +1,66 @@
+@startuml CinemaAbyss_ToBe_C4_Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Container Diagram — To-Be архитектура «Кинобездна»
+
+Person(user, "Пользователь", "Смотрит фильмы, управляет подпиской и избранным через разные устройства")
+
+System_Boundary(clients, "Клиентские приложения") {
+    Container(web, "Web-приложение", "SPA, React", "Веб-интерфейс")
+    Container(mobile, "Мобильное приложение", "iOS/Android", "Мобильный клиент")
+    Container(smarttv, "Smart TV приложение", "Smart TV", "Клиент для телевизоров")
+}
+
+Container(cicd, "CI/CD Pipeline", "GitHub Actions", "Сборка, тестирование, публикация образов, деплой через Helm")
+
+System_Boundary(cinemaabyss, "Кинобездна") {
+    Container(ingress, "Ingress Controller", "Nginx Ingress", "TLS-терминация, маршрутизация внешнего трафика")
+    Container(proxy, "API Gateway\n(Proxy Service)", "Go", "Единая точка входа. Strangler Fig: маршрутизация трафика по фиче-флагам и проценту миграции")
+    Boundary(planned, "Planned", "Планируемые микросервисы") {
+        Container(users, "Users Service", "Go", "Управление пользователями")
+        Container(payments, "Payments Service", "Go", "Управление платежами")
+        Container(subscriptions, "Subscriptions Service", "Go", "Управление подписками")
+        Container(discounts, "Discounts Service", "Go", "Управление скидками и акциями")
+    }
+    Boundary(eventsDomain, "Events", "Domain") {
+        Container(events, "Events Service", "Go", "Публикация и обработка событий User/Payment/Movie")
+        ContainerQueue(kafka, "Apache Kafka", "Message Broker", "Асинхронный обмен событиями между сервисами")
+    }
+    Boundary(monolithDomain, "Monolith", "Domain") {
+        Container(monolith, "Monolith Application", "Go", "Пользователи, платежи, подписки, скидки. Постепенно замещается микросервисами")
+        ContainerDb(monolithDb, "Monolith DB", "PostgreSQL", "Данные пользователей, платежей, подписок")
+    }
+    Boundary(moviesDomain, "Movies", "Domain") {
+        Container(movies, "Movies Service", "Go", "Метаданные фильмов, жанры, рейтинги, избранное")
+        ContainerDb(moviesDb, "Movies DB", "PostgreSQL", "Данные о фильмах и рейтингах")
+    }
+}
+
+System_Ext(payment, "Платёжные системы", "Обработка платежей и транзакций")
+System_Ext(recommend, "Рекомендательная система", "Подборка контента для пользователей")
+System_Ext(loyalty, "Сервисы лояльности и маркетплейсы", "Интеграции с партнёрами")
+System_Ext(cinemas, "Онлайн-кинотеатры", "Источники видеоконтента")
+System_Ext(s3, "Object Storage (S3)", "Хранение постеров и медиаконтента")
+
+Rel(user, web, "Использует", "HTTPS")
+Rel(user, mobile, "Использует", "HTTPS")
+Rel(user, smarttv, "Использует", "HTTPS")
+Rel(web, ingress, "API-запросы", "HTTPS/REST")
+Rel(mobile, ingress, "API-запросы", "HTTPS/REST")
+Rel(smarttv, ingress, "API-запросы", "HTTPS/REST")
+Rel(ingress, proxy, "Маршрутизация", "HTTP")
+Rel(proxy, movies, "Запросы к фильмам", "REST [Strangler Fig,\nFeature Flag]")
+Rel(proxy, monolith, "Users, payments, subscriptions", "REST")
+Rel(proxy, events, "Создание событий", "REST")
+Rel(movies, moviesDb, "Читает/записывает", "SQL/TCP")
+Rel(monolith, monolithDb, "Читает/записывает", "SQL/TCP")
+Rel(events, kafka, "Produce/Consume", "Kafka protocol")
+Rel(kafka, recommend, "События просмотра/оценки", "Async [замена RabbitMQ]")
+Rel(monolith, payment, "Проведение платежей", "HTTPS")
+Rel(monolith, loyalty, "Интеграция с партнёрами", "HTTPS/REST")
+Rel(movies, cinemas, "Получение контента", "REST/API")
+Rel(movies, s3, "Хранение постеров", "S3 API")
+Rel(cicd, cinemaabyss, "Деплой", "Helm/K8s")
+@enduml
