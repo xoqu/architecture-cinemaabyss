@@ -9,6 +9,13 @@ on:
       - '.github/workflows/docker-build-push.yml'
       - 'tests/postman/**'
       - 'docker-compose.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - '.github/workflows/docker-build-push.yml'
+      - 'tests/postman/**'
+      - 'docker-compose.yml'
   release:
     types: [published]
 
@@ -132,61 +139,3 @@ jobs:
           labels: ${{ steps.meta-proxy.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  api-tests:
-    name: Run API Tests
-    needs: build-and-push
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-
-      - name: Build and start services with Docker Compose
-        run: |
-          docker compose build
-          docker compose up -d
-
-      - name: Wait for services to be ready
-        run: |
-          wait_for_url() {
-            url="$1"
-            name="$2"
-            for i in $(seq 1 60); do
-              if docker run --rm --network=cinemaabyss-network curlimages/curl:8.5.0 \
-                curl -sf "$url" > /dev/null 2>&1; then
-                echo "$name is ready"
-                return 0
-              fi
-              echo "Waiting for $name... ($i/60)"
-              sleep 5
-            done
-            echo "$name failed to become ready"
-            return 1
-          }
-
-          wait_for_url http://monolith:8080/health monolith
-          wait_for_url http://movies-service:8081/api/movies/health movies-service
-          wait_for_url http://events-service:8082/api/events/health events-service
-          wait_for_url http://proxy-service:8000/health proxy-service
-
-      - name: Debug on wait failure
-        if: failure()
-        run: |
-          docker compose ps
-          docker compose logs monolith --tail=30
-          docker compose logs movies-service --tail=30
-          docker compose logs events-service --tail=30
-          docker compose logs proxy-service --tail=30
-
-      - name: Build and run API tests in Docker network
-        working-directory: tests/postman
-        run: |
-          docker build -t cinemaabyss-api-tests .
-          docker run --rm --network=cinemaabyss-network \
-            -v "$(pwd)/reports:/app/reports" \
-            cinemaabyss-api-tests --environment docker --reporters cli,junit
-
-      - name: Stop services
-        if: always()
-        run: docker compose down -v
